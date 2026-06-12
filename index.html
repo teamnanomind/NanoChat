@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NanoChats</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root {
+  --bg:#0d0f18; --sidebar:#111320; --surface:#161928; --surface2:#1e2235;
+  --border:#252840; --accent:#7c6fff; --glow:#7c6fff33; --accent2:#ff6b9d;
+  --green:#4ade80; --red:#f87171; --yellow:#fbbf24;
+  --text:#e2e5f1; --muted:#6b7280; --dim:#9ca3af;
+  --me-bubble:#7c6fff; --other-bubble:#1e2235; --world-bubble:#1a2535;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;}
+
+/* ── AUTH ── */
+#authScreen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 40% 0%,#1a1060 0%,var(--bg) 65%);padding:20px;}
+.auth-box{background:var(--surface);border:1px solid var(--border);border-radius:24px;
+  padding:36px;width:100%;max-width:400px;box-shadow:0 32px 80px #00000066;}
+.auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+.auth-logo-icon{width:46px;height:46px;border-radius:13px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 20px var(--glow);}
+.auth-logo-text{font-size:1.5rem;font-weight:700;
+  background:linear-gradient(135deg,#a89cff,#ff8fa3);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.auth-tabs{display:flex;gap:5px;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:24px;}
+.auth-tab{flex:1;padding:8px;border:none;background:transparent;color:var(--muted);
+  border-radius:7px;font-size:.84rem;font-weight:600;cursor:pointer;transition:.2s;font-family:inherit;}
+.auth-tab.active{background:var(--accent);color:#fff;box-shadow:0 0 14px var(--glow);}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:.7rem;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;}
+.fg input{width:100%;padding:10px 13px;background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:10px;color:var(--text);font-size:.88rem;font-family:inherit;outline:none;transition:.2s;}
+.fg input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow);}
+.fg input::placeholder{color:var(--muted);}
+.btn-primary{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),#9d8fff);
+  border:none;border-radius:10px;color:#fff;font-size:.93rem;font-weight:700;
+  font-family:inherit;cursor:pointer;transition:.2s;margin-top:4px;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px var(--glow);}
+.auth-note{color:var(--muted);font-size:.74rem;text-align:center;margin-top:12px;line-height:1.6;}
+
+/* ── APP ── */
+#app{display:none;height:100vh;}
+#app.visible{display:flex;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:260px;min-width:260px;background:var(--sidebar);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.sidebar-header{padding:14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.s-logo{width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.s-logo-text{font-weight:700;font-size:.92rem;}
+.my-name-badge{font-size:.63rem;color:var(--accent);background:#7c6fff18;
+  border:1px solid #7c6fff30;border-radius:6px;padding:2px 7px;
+  font-weight:600;cursor:pointer;flex-shrink:0;margin-left:auto;max-width:80px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.my-name-badge:hover{background:#7c6fff30;}
+.sidebar-search{padding:9px 11px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.sidebar-search input{width:100%;padding:7px 11px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:.8rem;font-family:inherit;outline:none;}
+.sidebar-search input:focus{border-color:var(--accent);}
+.sidebar-search input::placeholder{color:var(--muted);}
+.sidebar-scroll{flex:1;overflow-y:auto;}
+.sidebar-scroll::-webkit-scrollbar{width:3px;}
+.sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.sec-header{padding:9px 13px 3px;display:flex;align-items:center;justify-content:space-between;}
+.sec-label{font-size:.63rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;}
+.sec-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:17px;
+  line-height:1;padding:0 2px;transition:color .2s;}
+.sec-btn:hover{color:var(--accent);}
+.chat-item{display:flex;align-items:center;gap:9px;padding:7px 11px;
+  cursor:pointer;border-radius:9px;margin:1px 5px;transition:.15s;position:relative;}
+.chat-item:hover{background:var(--surface);}
+.chat-item.active{background:var(--accent);box-shadow:0 0 14px var(--glow);}
+.chat-item.active .ci-name,.chat-item.active .ci-pre,.chat-item.active .ci-time{color:#fff!important;}
+.ci-av{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;background:var(--surface2);}
+.ci-av.world{background:linear-gradient(135deg,#1a3a5c,#0f2744);color:#60a5fa;font-size:17px;}
+.ci-av.group{background:linear-gradient(135deg,#1a2e1a,#0f1f0f);color:var(--green);font-size:17px;}
+.ci-info{flex:1;min-width:0;}
+.ci-row{display:flex;align-items:center;justify-content:space-between;gap:3px;}
+.ci-name{font-size:.81rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ci-time{font-size:.63rem;color:var(--muted);flex-shrink:0;}
+.ci-pre{font-size:.71rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ci-badge{background:var(--accent2);color:#fff;font-size:.58rem;font-weight:700;
+  border-radius:10px;padding:1px 5px;min-width:15px;text-align:center;flex-shrink:0;}
+/* friend item */
+.friend-item{display:flex;align-items:center;gap:9px;padding:7px 11px;border-radius:9px;margin:1px 5px;}
+.friend-item .fi-av{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;color:#fff;}
+.friend-item .fi-name{flex:1;font-size:.81rem;font-weight:600;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fi-actions{display:flex;gap:5px;flex-shrink:0;}
+.fi-btn{background:none;border:1px solid var(--border);color:var(--muted);
+  border-radius:7px;padding:3px 8px;font-size:.7rem;cursor:pointer;transition:.15s;font-family:inherit;}
+.fi-btn:hover{background:var(--surface);color:var(--text);}
+.fi-btn.accept{border-color:#4ade8066;color:var(--green);}
+.fi-btn.accept:hover{background:#4ade8022;}
+.fi-btn.decline{border-color:#f8717166;color:var(--red);}
+.fi-btn.decline:hover{background:#f8717122;}
+.fi-btn.dm{border-color:var(--glow);color:var(--accent);}
+.fi-btn.dm:hover{background:var(--glow);}
+.online-ind{width:8px;height:8px;background:var(--green);border-radius:50%;flex-shrink:0;}
+.offline-ind{width:8px;height:8px;background:var(--muted);border-radius:50%;flex-shrink:0;}
+/* sidebar bottom */
+.sidebar-bottom{flex-shrink:0;border-top:1px solid var(--border);padding:11px;
+  display:flex;align-items:center;gap:9px;}
+.me-av{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0;cursor:pointer;}
+.me-info{flex:1;min-width:0;}
+.me-name{font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.me-sub{font-size:.63rem;color:var(--muted);}
+.btn-logout{background:none;border:none;color:var(--muted);cursor:pointer;font-size:17px;padding:3px;transition:color .2s;}
+.btn-logout:hover{color:var(--red);}
+
+/* ── CHAT AREA ── */
+.chat-area{flex:1;display:flex;flex-direction:column;height:100vh;min-width:0;}
+.chat-header{padding:13px 18px;background:var(--sidebar);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:11px;flex-shrink:0;}
+.ch-av{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:17px;font-weight:700;flex-shrink:0;}
+.ch-info{flex:1;min-width:0;}
+.ch-name{font-size:.92rem;font-weight:700;}
+.ch-sub{font-size:.7rem;color:var(--muted);margin-top:1px;display:flex;align-items:center;gap:4px;}
+.online-dot{width:6px;height:6px;background:var(--green);border-radius:50%;display:inline-block;}
+.ch-actions{display:flex;gap:7px;}
+.btn-icon{background:var(--surface2);border:1px solid var(--border);color:var(--muted);
+  width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;font-size:15px;transition:.2s;}
+.btn-icon:hover{background:var(--surface);color:var(--text);}
+#msgList{flex:1;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:5px;scroll-behavior:smooth;}
+#msgList::-webkit-scrollbar{width:4px;}
+#msgList::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.msg-row{display:flex;flex-direction:column;max-width:68%;gap:2px;}
+.msg-row.me{align-self:flex-end;align-items:flex-end;}
+.msg-row.other{align-self:flex-start;align-items:flex-start;}
+.msg-sender{font-size:.67rem;font-weight:700;padding:0 3px;}
+.msg-bubble{padding:8px 12px;border-radius:13px;font-size:.86rem;line-height:1.55;word-break:break-word;white-space:pre-wrap;}
+.msg-row.me .msg-bubble{background:var(--me-bubble);color:#fff;border-bottom-right-radius:3px;}
+.msg-row.other .msg-bubble{background:var(--other-bubble);border:1px solid var(--border);border-bottom-left-radius:3px;}
+.msg-row.world-msg .msg-bubble{background:var(--world-bubble);border-color:#1d3a5a;}
+.msg-time{font-size:.6rem;color:var(--muted);padding:0 3px;}
+.sys-msg{align-self:center;background:#7c6fff12;border:1px solid #7c6fff25;
+  color:var(--accent);font-size:.68rem;padding:3px 13px;border-radius:18px;text-align:center;}
+.date-div{align-self:center;font-size:.63rem;color:var(--muted);background:var(--surface2);
+  border:1px solid var(--border);padding:2px 11px;border-radius:11px;}
+.input-area{padding:11px 14px;background:var(--sidebar);border-top:1px solid var(--border);
+  display:flex;gap:9px;align-items:flex-end;flex-shrink:0;}
+#msgInput{flex:1;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;
+  padding:9px 13px;color:var(--text);font-size:.86rem;font-family:inherit;outline:none;
+  resize:none;max-height:110px;min-height:40px;transition:.2s;}
+#msgInput:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow);}
+#msgInput::placeholder{color:var(--muted);}
+.btn-send{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),#9d8fff);
+  border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;transition:.2s;}
+.btn-send:hover{transform:translateY(-1px);box-shadow:0 5px 16px var(--glow);}
+.btn-send svg{width:16px;height:16px;fill:#fff;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;gap:10px;color:var(--muted);}
+.empty-icon{font-size:48px;opacity:.35;}
+.empty-title{font-size:1rem;font-weight:600;color:var(--dim);}
+.empty-sub{font-size:.78rem;text-align:center;max-width:260px;line-height:1.6;}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:#00000090;z-index:200;
+  display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  padding:26px;width:100%;max-width:360px;box-shadow:0 20px 60px #00000055;}
+.modal h3{font-size:1rem;font-weight:700;margin-bottom:18px;}
+.modal input{width:100%;padding:10px 12px;background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:9px;color:var(--text);font-size:.86rem;font-family:inherit;outline:none;
+  margin-bottom:10px;transition:.2s;}
+.modal input:focus{border-color:var(--accent);}
+.modal input::placeholder{color:var(--muted);}
+.modal-note{font-size:.71rem;color:var(--muted);margin-bottom:12px;line-height:1.5;}
+.modal-actions{display:flex;gap:7px;margin-top:4px;}
+.btn-ok{flex:1;padding:9px;background:var(--accent);border:none;border-radius:8px;
+  color:#fff;font-weight:700;font-family:inherit;cursor:pointer;font-size:.86rem;transition:.2s;}
+.btn-ok:hover{background:#9d8fff;}
+.btn-cancel{padding:9px 14px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;color:var(--muted);font-family:inherit;cursor:pointer;font-size:.86rem;}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:18px;padding:3px 9px 3px 5px;margin:2px;font-size:.73rem;}
+.chip-av{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;
+  justify-content:center;font-size:9px;font-weight:700;color:#fff;}
+.chip-rm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0;line-height:1;}
+.chip-rm:hover{color:var(--red);}
+#memberChips{margin-bottom:8px;min-height:28px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);padding:9px 16px;border-radius:11px;font-size:.81rem;font-weight:500;
+  z-index:500;transform:translateY(18px);opacity:0;transition:.3s;box-shadow:0 8px 24px #00000044;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* colors */
+.uc0{color:#a78bfa;}.uc1{color:#fb7185;}.uc2{color:#34d399;}.uc3{color:#fbbf24;}
+.uc4{color:#60a5fa;}.uc5{color:#f472b6;}.uc6{color:#2dd4bf;}.uc7{color:#a3e635;}
+.ua0{background:#7c3aed;}.ua1{background:#be185d;}.ua2{background:#065f46;}
+.ua3{background:#92400e;}.ua4{background:#1e40af;}.ua5{background:#831843;}
+.ua6{background:#134e4a;}.ua7{background:#365314;}
+
+/* mobile */
+.sb-toggle{display:none;}
+@media(max-width:680px){
+  .sidebar{position:fixed;left:-260px;z-index:50;transition:.25s;}
+  .sidebar.open{left:0;box-shadow:8px 0 30px #000a;}
+  .sb-toggle{display:flex;position:fixed;top:13px;left:13px;z-index:60;
+    background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    width:34px;height:34px;align-items:center;justify-content:center;cursor:pointer;font-size:17px;}
+  .chat-header{padding-left:56px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH ══ -->
+<div id="authScreen">
+<div class="auth-box">
+  <div class="auth-logo">
+    <div class="auth-logo-icon">💬</div>
+    <div class="auth-logo-text">NanoChats</div>
+  </div>
+  <div class="auth-tabs">
+    <button class="auth-tab active" onclick="switchTab('register')">Create Account</button>
+    <button class="auth-tab" onclick="switchTab('login')">Sign In</button>
+  </div>
+  <div id="registerForm">
+    <div class="fg"><label>Display Name</label>
+      <input id="regName" type="text" placeholder="e.g. Rahim, Sadia..." maxlength="20"/></div>
+    <div class="fg"><label>Password</label>
+      <input id="regPass" type="password" placeholder="Choose a password"/></div>
+    <button class="btn-primary" onclick="doRegister()">Create Account →</button>
+    <p class="auth-note">Your display name must be unique. Friends will find you by this name.</p>
+  </div>
+  <div id="loginForm" style="display:none">
+    <div class="fg"><label>Display Name</label>
+      <input id="loginName" type="text" placeholder="Your display name" maxlength="20"/></div>
+    <div class="fg"><label>Password</label>
+      <input id="loginPass" type="password" placeholder="Password"/></div>
+    <button class="btn-primary" onclick="doLogin()">Sign In →</button>
+    <p class="auth-note">Use the display name you registered with.</p>
+  </div>
+</div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <button class="sb-toggle" onclick="toggleSidebar()">☰</button>
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="s-logo">💬</div>
+      <div class="s-logo-text">NanoChats</div>
+      <div class="my-name-badge" id="myNameBadge" onclick="copyName()" title="Copy your name"></div>
+    </div>
+    <div class="sidebar-search">
+      <input type="text" placeholder="🔍 Search..." id="sbSearch" oninput="filterChats()"/>
+    </div>
+    <div class="sidebar-scroll">
+      <!-- World -->
+      <div class="sec-header"><span class="sec-label">World Chat</span></div>
+      <div class="chat-item" id="ci-world" onclick="openChat('world','world')">
+        <div class="ci-av world">🌍</div>
+        <div class="ci-info">
+          <div class="ci-row">
+            <div class="ci-name">World Chat</div>
+            <div class="ci-badge" id="worldBadge" style="display:none">0</div>
+          </div>
+          <div class="ci-pre">Open for everyone</div>
+        </div>
+      </div>
+
+      <!-- Friends -->
+      <div class="sec-header">
+        <span class="sec-label">Friends <span id="friendReqCount" style="color:var(--accent2);display:none"></span></span>
+        <button class="sec-btn" onclick="showAddFriend()" title="Add friend">+</button>
+      </div>
+      <div id="friendList"></div>
+
+      <!-- DMs -->
+      <div class="sec-header">
+        <span class="sec-label">Messages</span>
+        <button class="sec-btn" onclick="showAddDM()" title="New DM">+</button>
+      </div>
+      <div id="dmList"></div>
+
+      <!-- Groups -->
+      <div class="sec-header">
+        <span class="sec-label">Groups</span>
+        <button class="sec-btn" onclick="showCreateGroup()" title="New Group">+</button>
+      </div>
+      <div id="groupList"></div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="me-av" id="meAv" onclick="copyName()"></div>
+      <div class="me-info">
+        <div class="me-name" id="meName"></div>
+        <div class="me-sub">Online</div>
+      </div>
+      <button class="btn-logout" onclick="logout()" title="Log out">⏏</button>
+    </div>
+  </div>
+
+  <div class="chat-area">
+    <div class="chat-header" id="chatHeader" style="display:none"></div>
+    <div id="msgList">
+      <div class="empty-state">
+        <div class="empty-icon">💬</div>
+        <div class="empty-title">Welcome to NanoChats!</div>
+        <div class="empty-sub">Add friends, join World Chat, or start a group conversation.</div>
+      </div>
+    </div>
+    <div class="input-area" id="inputArea" style="display:none">
+      <textarea id="msgInput" placeholder="Type a message..." rows="1"></textarea>
+      <button class="btn-send" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD FRIEND MODAL -->
+<div class="modal-overlay" id="modalFriend" style="display:none" onclick="overlayClose(event,'modalFriend')">
+<div class="modal">
+  <h3>🤝 Add Friend</h3>
+  <input id="friendNameInput" type="text" placeholder="Enter their display name" maxlength="20"/>
+  <p class="modal-note">Type the exact display name of the person you want to add. They'll receive a friend request.</p>
+  <div class="modal-actions">
+    <button class="btn-cancel" onclick="closeModal('modalFriend')">Cancel</button>
+    <button class="btn-ok" onclick="sendFriendRequest()">Send Request →</button>
+  </div>
+</div>
+</div>
+
+<!-- NEW DM MODAL -->
+<div class="modal-overlay" id="modalDM" style="display:none" onclick="overlayClose(event,'modalDM')">
+<div class="modal">
+  <h3>💌 New Message</h3>
+  <input id="dmNameInput" type="text" placeholder="Friend's display name" maxlength="20"/>
+  <p class="modal-note">You can only DM people who are your friends.</p>
+  <div class="modal-actions">
+    <button class="btn-cancel" onclick="closeModal('modalDM')">Cancel</button>
+    <button class="btn-ok" onclick="startDM()">Start Chat →</button>
+  </div>
+</div>
+</div>
+
+<!-- CREATE GROUP MODAL -->
+<div class="modal-overlay" id="modalGroup" style="display:none" onclick="overlayClose(event,'modalGroup')">
+<div class="modal">
+  <h3>👥 New Group</h3>
+  <input id="groupNameInput" type="text" placeholder="Group name" maxlength="24"/>
+  <div style="display:flex;gap:7px;margin-bottom:8px;">
+    <input id="groupMemberInput" type="text" placeholder="Member's display name" maxlength="20" style="margin:0;flex:1;"/>
+    <button class="btn-ok" style="flex:none;padding:9px 13px;" onclick="addGroupMember()">+</button>
+  </div>
+  <div id="memberChips"></div>
+  <div class="modal-actions">
+    <button class="btn-cancel" onclick="closeModal('modalGroup')">Cancel</button>
+    <button class="btn-ok" onclick="createGroup()">Create Group →</button>
+  </div>
+</div>
+</div>
+
+<!-- ADD GROUP MEMBER MODAL -->
+<div class="modal-overlay" id="modalAddMember" style="display:none" onclick="overlayClose(event,'modalAddMember')">
+<div class="modal">
+  <h3>➕ Add Member</h3>
+  <input id="addMemberInput" type="text" placeholder="Member's display name" maxlength="20"/>
+  <div class="modal-actions">
+    <button class="btn-cancel" onclick="closeModal('modalAddMember')">Cancel</button>
+    <button class="btn-ok" onclick="addMemberToGroup()">Add</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONSTANTS & STATE
+// ══════════════════════════════════════════
+const SK = 'nanochats_v4'; // storage key prefix
+
+let me = null;         // { uid, name, pass, groups:[] }
+let friends = {};      // uid → { name, status:'friend'|'sent'|'incoming' }
+let dmPeers = {};      // uid → name  (only friends you've DM'd)
+let groups = {};       // gid → { name, members:[], memberNames:{} }
+let messages = {};     // chatId → [msg,...]
+let unread = {};       // chatId → count
+let onlineUsers = {};  // uid → { name, ts }
+
+let activeChat = null;
+let activeChatType = null;
+let newGroupMembers = [];
+let addMemberTargetGid = null;
+
+// ══════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════
+function saveData() {
+  if (!me) return;
+  try {
+    localStorage.setItem(SK+'_data_'+me.uid,
+      JSON.stringify({ me, friends, dmPeers, groups, messages, unread }));
+  } catch(e) {}
+}
+
+function loadUserData(uid) {
+  try {
+    const d = JSON.parse(localStorage.getItem(SK+'_data_'+uid));
+    if (d) {
+      me = d.me; friends = d.friends||{}; dmPeers = d.dmPeers||{};
+      groups = d.groups||{}; messages = d.messages||{}; unread = d.unread||{};
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+function getUsers() {
+  return JSON.parse(localStorage.getItem(SK+'_users') || '{}');
+}
+function saveUsers(u) {
+  localStorage.setItem(SK+'_users', JSON.stringify(u));
+}
+
+// Lookup user by display name (case-insensitive)
+function lookupByName(name) {
+  const users = getUsers();
+  const key = name.trim().toLowerCase();
+  const entry = users[key];
+  if (!entry) return null;
+  return { uid: entry.uid, name: entry.name };
+}
+
+// ══════════════════════════════════════════
+//  MQTT
+// ══════════════════════════════════════════
+let mqttClient = null;
+let mqttReady = false;
+const MQ = 'nanochats_v4/';
+const WORLD = MQ + 'world';
+
+function myDMTopic() { return MQ + 'dm/' + safeUID(me.uid); }
+function safeUID(uid) { return uid.replace(/[^a-zA-Z0-9]/g,'_'); }
+function groupTopic(gid) { return MQ + 'group/' + gid; }
+
+function connectMQTT() {
+  if (window.mqtt) { _initMQTT(); return; }
+  const s = document.createElement('script');
+  s.src = 'https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js';
+  s.onload = _initMQTT;
+  s.onerror = () => showToast('⚠️ Network issue — local mode only');
+  document.head.appendChild(s);
+}
+
+function _initMQTT() {
+  mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+    clientId: 'nc_' + safeUID(me.uid) + '_' + Math.random().toString(36).substr(2,6),
+    clean: true, connectTimeout: 8000, keepalive: 40,
+  });
+  mqttClient.on('connect', () => {
+    mqttReady = true;
+    mqttClient.subscribe(WORLD);
+    mqttClient.subscribe(myDMTopic());
+    Object.keys(groups).forEach(gid => mqttClient.subscribe(groupTopic(gid)));
+    // announce presence
+    mqttPublish(WORLD, { type:'presence', uid: me.uid, name: me.name, ts: Date.now() });
+  });
+  mqttClient.on('message', (topic, payload) => {
+    try { handleIncoming(topic, JSON.parse(payload.toString())); } catch(e){}
+  });
+  mqttClient.on('close', () => { mqttReady = false; });
+  mqttClient.on('reconnect', () => { mqttReady = false; });
+  // BroadcastChannel for same-device cross-tab
+  setupBC();
+}
+
+let bcs = {};
+function setupBC() {
+  listenBC(WORLD);
+  listenBC(myDMTopic());
+  Object.keys(groups).forEach(gid => listenBC(groupTopic(gid)));
+}
+function listenBC(topic) {
+  if (bcs[topic]) return;
+  try {
+    const bc = new BroadcastChannel('nc_' + topic);
+    bc.onmessage = e => handleIncoming(topic, e.data);
+    bcs[topic] = bc;
+  } catch(e) {}
+}
+function mqttPublish(topic, data) {
+  const payload = JSON.stringify(data);
+  if (mqttReady) mqttClient.publish(topic, payload);
+  try { new BroadcastChannel('nc_' + topic).postMessage(data); } catch(e) {}
+}
+function subGroup(gid) {
+  if (mqttReady) mqttClient.subscribe(groupTopic(gid));
+  listenBC(groupTopic(gid));
+}
+
+// ══════════════════════════════════════════
+//  INCOMING MESSAGE HANDLER
+// ══════════════════════════════════════════
+function handleIncoming(topic, data) {
+  if (!data || !data.type) return;
+
+  // World
+  if (topic === WORLD) {
+    if (data.type === 'msg') {
+      if (data.from === me.uid) return; // own msg already stored
+      storeAndShow('world', 'world', data);
+    } else if (data.type === 'presence') {
+      onlineUsers[data.uid] = { name: data.name, ts: data.ts };
+      if (activeChat === 'world') refreshHeader();
+    }
+    return;
+  }
+
+  // DM channel (personal inbox)
+  if (topic === myDMTopic()) {
+    if (data.type === 'msg') {
+      if (data.from === me.uid) return; // own msg echo, skip
+      const cid = dmChatId(me.uid, data.from);
+      // Auto-add to dmPeers if friend
+      if (friends[data.from] && friends[data.from].status === 'friend') {
+        dmPeers[data.from] = data.senderName || data.from;
+      }
+      storeAndShow('dm', cid, data);
+    } else if (data.type === 'friend_request') {
+      if (data.to !== me.uid) return;
+      if (!friends[data.from]) {
+        friends[data.from] = { name: data.fromName, status: 'incoming' };
+        saveData();
+        renderFriendList();
+        showToast('👋 Friend request from ' + data.fromName);
+      }
+    } else if (data.type === 'friend_accept') {
+      if (data.to !== me.uid) return;
+      if (friends[data.from] && friends[data.from].status === 'sent') {
+        friends[data.from].status = 'friend';
+        saveData();
+        renderFriendList();
+        showToast('🎉 ' + data.fromName + ' accepted your friend request!');
+      }
+    }
+    return;
+  }
+
+  // Group
+  if (topic.startsWith(MQ + 'group/')) {
+    const gid = topic.slice((MQ + 'group/').length);
+    if (data.type === 'msg') {
+      if (data.from === me.uid) return;
+      storeAndShow('group', gid, data);
+    } else if (data.type === 'member_add') {
+      const g = groups[gid];
+      if (g && !g.members.includes(data.newUID) && data.newUID !== me.uid) {
+        g.members.push(data.newUID);
+        g.memberNames[data.newUID] = data.newName;
+        saveData();
+        if (activeChat === gid) refreshHeader();
+      }
+    }
+  }
+}
+
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) =>
+    t.classList.toggle('active',(tab==='register'&&i===0)||(tab==='login'&&i===1)));
+  document.getElementById('registerForm').style.display = tab==='register'?'':'none';
+  document.getElementById('loginForm').style.display = tab==='login'?'':'none';
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const pass = document.getElementById('regPass').value.trim();
+  if (!name) { showToast('Enter a display name!'); return; }
+  if (name.length < 2) { showToast('Name must be at least 2 characters!'); return; }
+  if (!pass) { showToast('Enter a password!'); return; }
+  if (pass.length < 3) { showToast('Password must be at least 3 characters!'); return; }
+  const users = getUsers();
+  const key = name.toLowerCase();
+  if (users[key]) { showToast('This name is already taken! Choose another.'); return; }
+  const uid = 'u_' + key.replace(/\s+/g,'_') + '_' + Math.random().toString(36).substr(2,6);
+  users[key] = { name, pass, uid };
+  saveUsers(users);
+  me = { uid, name, pass, groups: [] };
+  friends = {}; dmPeers = {}; groups = {}; messages = {}; unread = {};
+  saveData();
+  startApp();
+}
+
+function doLogin() {
+  const name = document.getElementById('loginName').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  if (!name) { showToast('Enter your display name!'); return; }
+  if (!pass) { showToast('Enter your password!'); return; }
+  const users = getUsers();
+  const key = name.toLowerCase();
+  if (!users[key]) { showToast('No account found with that name!'); return; }
+  if (users[key].pass !== pass) { showToast('Wrong password!'); return; }
+  const uid = users[key].uid;
+  if (!loadUserData(uid)) {
+    me = { uid, name: users[key].name, pass, groups: [] };
+    friends = {}; dmPeers = {}; groups = {}; messages = {}; unread = {};
+  }
+  startApp();
+}
+
+function logout() {
+  saveData();
+  if (mqttClient) { try { mqttClient.end(); } catch(e){} }
+  mqttClient = null; mqttReady = false; bcs = {};
+  me = null; friends = {}; dmPeers = {}; groups = {};
+  messages = {}; unread = {}; onlineUsers = {};
+  activeChat = null; activeChatType = null;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('authScreen').style.display = 'flex';
+  // Reset input listeners
+  const inp = document.getElementById('msgInput');
+  inp.replaceWith(inp.cloneNode(true));
+}
+
+function startApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  const ci = colorIdx(me.uid);
+  document.getElementById('myNameBadge').textContent = me.name;
+  document.getElementById('meName').textContent = me.name;
+  const av = document.getElementById('meAv');
+  av.textContent = me.name[0].toUpperCase();
+  av.className = 'me-av ua' + ci;
+  renderSidebar();
+  connectMQTT();
+  // Input setup
+  const inp = document.getElementById('msgInput');
+  inp.addEventListener('input', function(){
+    this.style.height='auto';
+    this.style.height=Math.min(this.scrollHeight,110)+'px';
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  openChat('world','world');
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+const UC=['uc0','uc1','uc2','uc3','uc4','uc5','uc6','uc7'];
+const UA=['ua0','ua1','ua2','ua3','ua4','ua5','ua6','ua7'];
+function colorIdx(s){ let n=0; for(const c of s) n+=c.charCodeAt(0); return n%8; }
+function ucolor(uid){ return UC[colorIdx(uid)]; }
+function uavatar(uid){ return UA[colorIdx(uid)]; }
+function dmChatId(a,b){ return [a,b].sort().join('::'); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function nowTime(){ return new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}); }
+function showToast(msg,dur=2800){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),dur);
+}
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function overlayClose(e,id){ if(e.target.id===id) closeModal(id); }
+function copyName(){
+  navigator.clipboard.writeText(me.name)
+    .then(()=>showToast('✅ Name copied: '+me.name))
+    .catch(()=>showToast('Your name: '+me.name));
+}
+function getLastMsg(chatId){
+  const msgs=messages[chatId];
+  return msgs&&msgs.length?msgs[msgs.length-1]:null;
+}
+
+// ══════════════════════════════════════════
+//  SIDEBAR RENDER
+// ══════════════════════════════════════════
+function renderSidebar(){
+  renderFriendList();
+  renderDMList();
+  renderGroupList();
+}
+
+function renderFriendList(){
+  const el=document.getElementById('friendList');
+  el.innerHTML='';
+  let reqCount=0;
+  Object.entries(friends).forEach(([uid,f])=>{
+    const div=document.createElement('div');
+    div.className='friend-item';
+    const isOnline=onlineUsers[uid]&&(Date.now()-onlineUsers[uid].ts)<120000;
+    if(f.status==='incoming'){
+      reqCount++;
+      div.innerHTML=`
+        <div class="fi-av ${uavatar(uid)}">${esc(f.name[0].toUpperCase())}</div>
+        <div class="fi-name" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="fi-actions">
+          <button class="fi-btn accept" onclick="acceptFriend('${uid}')">✓</button>
+          <button class="fi-btn decline" onclick="declineFriend('${uid}')">✕</button>
+        </div>`;
+    } else if(f.status==='sent'){
+      div.innerHTML=`
+        <div class="fi-av ${uavatar(uid)}">${esc(f.name[0].toUpperCase())}</div>
+        <div class="fi-name" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="fi-actions">
+          <span style="font-size:.65rem;color:var(--muted)">Pending…</span>
+        </div>`;
+    } else {
+      div.innerHTML=`
+        <div class="fi-av ${uavatar(uid)}">${esc(f.name[0].toUpperCase())}</div>
+        <div class="fi-name" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div style="flex-shrink:0;">${isOnline?'<span class="online-ind"></span>':'<span class="offline-ind"></span>'}</div>
+        <div class="fi-actions">
+          <button class="fi-btn dm" onclick="dmFriend('${uid}')">💬</button>
+        </div>`;
+    }
+    el.appendChild(div);
+  });
+  // show count badge
+  const badge=document.getElementById('friendReqCount');
+  if(reqCount>0){ badge.textContent='('+reqCount+' req)'; badge.style.display=''; }
+  else badge.style.display='none';
+}
+
+function renderDMList(){
+  const el=document.getElementById('dmList');
+  el.innerHTML='';
+  Object.entries(dmPeers).forEach(([uid,name])=>{
+    const cid=dmChatId(me.uid,uid);
+    const last=getLastMsg(cid);
+    const u=unread[cid]||0;
+    const div=document.createElement('div');
+    div.className='chat-item'+(activeChat===cid?' active':'');
+    div.id='ci-'+cid;
+    div.onclick=()=>openChat('dm',cid,uid);
+    div.innerHTML=`
+      <div class="ci-av ${uavatar(uid)}" style="color:#fff;font-size:13px;">${esc(name[0].toUpperCase())}</div>
+      <div class="ci-info">
+        <div class="ci-row">
+          <div class="ci-name">${esc(name)}</div>
+          <div class="ci-time">${last?.time||''}</div>
+        </div>
+        <div class="ci-row">
+          <div class="ci-pre">${last?esc(last.text.substring(0,28)):'Say hello!'}</div>
+          ${u>0?`<div class="ci-badge">${u}</div>`:''}
+        </div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+function renderGroupList(){
+  const el=document.getElementById('groupList');
+  el.innerHTML='';
+  Object.entries(groups).forEach(([gid,g])=>{
+    const last=getLastMsg(gid);
+    const u=unread[gid]||0;
+    const div=document.createElement('div');
+    div.className='chat-item'+(activeChat===gid?' active':'');
+    div.id='ci-'+gid;
+    div.onclick=()=>openChat('group',gid);
+    div.innerHTML=`
+      <div class="ci-av group">👥</div>
+      <div class="ci-info">
+        <div class="ci-row">
+          <div class="ci-name">${esc(g.name)}</div>
+          <div class="ci-time">${last?.time||''}</div>
+        </div>
+        <div class="ci-row">
+          <div class="ci-pre">${last?(esc(last.senderName||'')+': '+esc(last.text.substring(0,18))):(g.members.length+1)+' members'}</div>
+          ${u>0?`<div class="ci-badge">${u}</div>`:''}
+        </div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+function filterChats(){
+  const q=document.getElementById('sbSearch').value.toLowerCase();
+  document.querySelectorAll('.chat-item').forEach(el=>{
+    const n=el.querySelector('.ci-name')?.textContent.toLowerCase()||'';
+    el.style.display=n.includes(q)?'':'none';
+  });
+}
+
+// ══════════════════════════════════════════
+//  OPEN CHAT
+// ══════════════════════════════════════════
+function openChat(type, chatId, peerUID){
+  activeChat=chatId; activeChatType=type;
+  unread[chatId]=0;
+  document.querySelectorAll('.chat-item').forEach(e=>e.classList.remove('active'));
+  const ci=document.getElementById('ci-'+chatId);
+  if(ci) ci.classList.add('active');
+  if(type==='world'){ document.getElementById('worldBadge').style.display='none'; }
+  refreshHeader();
+  document.getElementById('chatHeader').style.display='flex';
+  document.getElementById('inputArea').style.display='flex';
+  if(type==='world') document.getElementById('msgInput').placeholder='🌍 Write in World Chat...';
+  else if(type==='dm') document.getElementById('msgInput').placeholder='💌 Write a message...';
+  else document.getElementById('msgInput').placeholder='👥 Write in group...';
+  renderMessages(chatId);
+  document.getElementById('msgInput').focus();
+  closeSidebar();
+  saveData();
+}
+
+function refreshHeader(){
+  const type=activeChatType, chatId=activeChat;
+  if(!type) return;
+  let html='';
+  if(type==='world'){
+    const cnt=Object.keys(onlineUsers).length+1;
+    html=`
+      <div class="ch-av" style="background:linear-gradient(135deg,#1a3a5c,#0f2744);color:#60a5fa;font-size:19px;">🌍</div>
+      <div class="ch-info">
+        <div class="ch-name">World Chat</div>
+        <div class="ch-sub"><span class="online-dot"></span> ${cnt} online</div>
+      </div><div class="ch-actions"></div>`;
+  } else if(type==='dm'){
+    const parts=chatId.split('::');
+    const puid=parts[0]===me.uid?parts[1]:parts[0];
+    const pname=dmPeers[puid]||puid;
+    html=`
+      <div class="ch-av ${uavatar(puid)}" style="color:#fff;font-size:15px;font-weight:700;">${esc(pname[0].toUpperCase())}</div>
+      <div class="ch-info">
+        <div class="ch-name">${esc(pname)}</div>
+        <div class="ch-sub">Direct Message</div>
+      </div><div class="ch-actions"></div>`;
+  } else if(type==='group'){
+    const g=groups[chatId];
+    if(!g) return;
+    html=`
+      <div class="ch-av" style="background:linear-gradient(135deg,#1a2e1a,#0f1f0f);color:var(--green);font-size:19px;">👥</div>
+      <div class="ch-info">
+        <div class="ch-name">${esc(g.name)}</div>
+        <div class="ch-sub">${g.members.length+1} members</div>
+      </div>
+      <div class="ch-actions">
+        <button class="btn-icon" onclick="showAddMember('${chatId}')" title="Add member">➕</button>
+      </div>`;
+  }
+  document.getElementById('chatHeader').innerHTML=html;
+}
+
+// ══════════════════════════════════════════
+//  MESSAGES
+// ══════════════════════════════════════════
+function renderMessages(chatId){
+  const list=document.getElementById('msgList');
+  list.innerHTML='';
+  const msgs=messages[chatId]||[];
+  if(msgs.length===0){
+    let hint='';
+    if(activeChatType==='world') hint='🌍 Everyone can chat here. Send the first message!';
+    else if(activeChatType==='dm') hint='💌 Only you two can see this conversation.';
+    else hint='👥 The group starts here!';
+    list.innerHTML=`<div class="empty-state"><div style="font-size:38px;opacity:.35">✉️</div><div class="empty-sub" style="margin-top:8px">${hint}</div></div>`;
+    return;
+  }
+  let lastDate='';
+  msgs.forEach(m=>{
+    if(m.type==='sys'){
+      list.innerHTML+=`<div class="sys-msg">${esc(m.text)}</div>`;
+      return;
+    }
+    const d=new Date(m.ts||Date.now()).toLocaleDateString('en-US',{day:'numeric',month:'short'});
+    if(d!==lastDate){ list.innerHTML+=`<div class="date-div">${d}</div>`; lastDate=d; }
+    const isMe=m.from===me.uid;
+    list.innerHTML+=`
+      <div class="msg-row ${isMe?'me':'other'} ${activeChatType==='world'&&!isMe?'world-msg':''}">
+        ${!isMe?`<div class="msg-sender ${ucolor(m.from)}">${esc(m.senderName||m.from)}</div>`:''}
+        <div class="msg-bubble">${esc(m.text)}</div>
+        <div class="msg-time">${m.time||''}</div>
+      </div>`;
+  });
+  list.scrollTop=list.scrollHeight;
+}
+
+function storeAndShow(type, chatId, data){
+  if(!messages[chatId]) messages[chatId]=[];
+  messages[chatId].push(data);
+  if(messages[chatId].length>300) messages[chatId]=messages[chatId].slice(-300);
+
+  if(activeChat===chatId){
+    const list=document.getElementById('msgList');
+    const es=list.querySelector('.empty-state');
+    if(es) es.remove();
+    const isMe=data.from===me.uid;
+    const div=document.createElement('div');
+    div.className=`msg-row ${isMe?'me':'other'} ${type==='world'&&!isMe?'world-msg':''}`;
+    div.innerHTML=`
+      ${!isMe?`<div class="msg-sender ${ucolor(data.from)}">${esc(data.senderName||data.from)}</div>`:''}
+      <div class="msg-bubble">${esc(data.text)}</div>
+      <div class="msg-time">${data.time||''}</div>`;
+    list.appendChild(div);
+    list.scrollTop=list.scrollHeight;
+    // update sidebar preview
+    if(type==='dm') renderDMList();
+    else if(type==='group') renderGroupList();
+  } else {
+    unread[chatId]=(unread[chatId]||0)+1;
+    if(chatId==='world'){
+      const b=document.getElementById('worldBadge');
+      b.style.display=''; b.textContent=unread[chatId];
+    }
+    if(type==='dm') renderDMList();
+    else if(type==='group') renderGroupList();
+  }
+  saveData();
+}
+
+function sendMessage(){
+  const inp=document.getElementById('msgInput');
+  const text=inp.value.trim();
+  if(!text||!activeChat) return;
+  const msg={ type:'msg', from:me.uid, senderName:me.name, text, time:nowTime(), ts:Date.now() };
+
+  if(activeChatType==='world'){
+    mqttPublish(WORLD, msg);
+    storeAndShow('world','world',msg);
+  } else if(activeChatType==='dm'){
+    const parts=activeChat.split('::');
+    const toUID=parts[0]===me.uid?parts[1]:parts[0];
+    msg.to=toUID;
+    mqttPublish(MQ+'dm/'+safeUID(toUID), msg);
+    storeAndShow('dm',activeChat,msg);
+    renderDMList();
+  } else if(activeChatType==='group'){
+    mqttPublish(groupTopic(activeChat), msg);
+    storeAndShow('group',activeChat,msg);
+  }
+  inp.value=''; inp.style.height='auto';
+}
+
+// ══════════════════════════════════════════
+//  FRIENDS
+// ══════════════════════════════════════════
+function showAddFriend(){
+  document.getElementById('friendNameInput').value='';
+  document.getElementById('modalFriend').style.display='flex';
+  setTimeout(()=>document.getElementById('friendNameInput').focus(),50);
+}
+
+function sendFriendRequest(){
+  const name=document.getElementById('friendNameInput').value.trim();
+  if(!name){ showToast('Enter a display name!'); return; }
+  if(name.toLowerCase()===me.name.toLowerCase()){ showToast("You can't add yourself!"); return; }
+  const peer=lookupByName(name);
+  if(!peer){ showToast('No user found with that name!'); return; }
+  if(friends[peer.uid]){
+    const st=friends[peer.uid].status;
+    if(st==='friend') showToast('Already your friend!');
+    else if(st==='sent') showToast('Request already sent!');
+    else if(st==='incoming') showToast('They already sent you a request! Accept it.');
+    return;
+  }
+  // Store locally as sent
+  friends[peer.uid]={ name:peer.name, status:'sent' };
+  saveData();
+  renderFriendList();
+  // Notify peer via MQTT
+  mqttPublish(MQ+'dm/'+safeUID(peer.uid), {
+    type:'friend_request', from:me.uid, fromName:me.name, to:peer.uid, ts:Date.now()
+  });
+  closeModal('modalFriend');
+  showToast('✅ Friend request sent to '+peer.name+'!');
+}
+
+function acceptFriend(uid){
+  if(!friends[uid]) return;
+  friends[uid].status='friend';
+  saveData();
+  renderFriendList();
+  // Notify peer
+  mqttPublish(MQ+'dm/'+safeUID(uid), {
+    type:'friend_accept', from:me.uid, fromName:me.name, to:uid, ts:Date.now()
+  });
+  showToast('🎉 You are now friends with '+friends[uid].name+'!');
+}
+
+function declineFriend(uid){
+  const name=friends[uid]?.name||uid;
+  delete friends[uid];
+  saveData();
+  renderFriendList();
+  showToast('Declined request from '+name);
+}
+
+function dmFriend(uid){
+  const name=friends[uid]?.name||uid;
+  dmPeers[uid]=name;
+  saveData();
+  renderDMList();
+  closeModal('modalDM');
+  const cid=dmChatId(me.uid,uid);
+  openChat('dm',cid,uid);
+}
+
+function showAddDM(){
+  document.getElementById('dmNameInput').value='';
+  document.getElementById('modalDM').style.display='flex';
+  setTimeout(()=>document.getElementById('dmNameInput').focus(),50);
+}
+
+function startDM(){
+  const name=document.getElementById('dmNameInput').value.trim();
+  if(!name){ showToast('Enter a display name!'); return; }
+  const peer=lookupByName(name);
+  if(!peer){ showToast('No user found with that name!'); return; }
+  if(peer.uid===me.uid){ showToast("You can't DM yourself!"); return; }
+  // Check friendship
+  if(!friends[peer.uid]||friends[peer.uid].status!=='friend'){
+    showToast('Add them as a friend first!'); return;
+  }
+  dmFriend(peer.uid);
+}
+
+// ══════════════════════════════════════════
+//  GROUPS
+// ══════════════════════════════════════════
+function showCreateGroup(){
+  newGroupMembers=[];
+  document.getElementById('groupNameInput').value='';
+  document.getElementById('groupMemberInput').value='';
+  document.getElementById('memberChips').innerHTML='';
+  document.getElementById('modalGroup').style.display='flex';
+}
+
+function addGroupMember(){
+  const name=document.getElementById('groupMemberInput').value.trim();
+  if(!name) return;
+  if(name.toLowerCase()===me.name.toLowerCase()){ showToast("You're already the creator"); return; }
+  const peer=lookupByName(name);
+  if(!peer){ showToast('No user found with that name!'); return; }
+  if(newGroupMembers.find(m=>m.uid===peer.uid)){ showToast('Already added'); return; }
+  newGroupMembers.push({ uid:peer.uid, name:peer.name });
+  document.getElementById('groupMemberInput').value='';
+  renderChips();
+}
+
+function renderChips(){
+  document.getElementById('memberChips').innerHTML=newGroupMembers.map((m,i)=>`
+    <span class="chip">
+      <span class="chip-av ${uavatar(m.uid)}">${m.name[0].toUpperCase()}</span>
+      ${esc(m.name)}
+      <button class="chip-rm" onclick="removeChip(${i})">×</button>
+    </span>`).join('');
+}
+function removeChip(i){ newGroupMembers.splice(i,1); renderChips(); }
+
+function createGroup(){
+  const name=document.getElementById('groupNameInput').value.trim();
+  if(!name){ showToast('Enter a group name!'); return; }
+  const gid='g_'+Date.now()+'_'+Math.random().toString(36).substr(2,4);
+  const memberNames={};
+  memberNames[me.uid]=me.name;
+  newGroupMembers.forEach(m=>{ memberNames[m.uid]=m.name; });
+  const memberUIDs=newGroupMembers.map(m=>m.uid);
+  groups[gid]={ name, members:memberUIDs, memberNames, creator:me.uid };
+  if(!me.groups) me.groups=[];
+  me.groups.push(gid);
+  messages[gid]=[{ type:'sys', text:me.name+' created this group 🎉', ts:Date.now() }];
+  saveData();
+  subGroup(gid);
+  // Notify members
+  memberUIDs.forEach(uid=>{
+    mqttPublish(MQ+'dm/'+safeUID(uid),{
+      type:'msg', from:'system', senderName:'NanoChats',
+      text:`You've been added to group "${name}"`,
+      time:nowTime(), ts:Date.now()
+    });
+  });
+  closeModal('modalGroup');
+  renderGroupList();
+  openChat('group',gid);
+  showToast('✅ Group "'+name+'" created!');
+}
+
+function showAddMember(gid){
+  addMemberTargetGid=gid;
+  document.getElementById('addMemberInput').value='';
+  document.getElementById('modalAddMember').style.display='flex';
+  setTimeout(()=>document.getElementById('addMemberInput').focus(),50);
+}
+
+function addMemberToGroup(){
+  const name=document.getElementById('addMemberInput').value.trim();
+  if(!name) return;
+  const peer=lookupByName(name);
+  if(!peer){ showToast('No user found with that name!'); return; }
+  const g=groups[addMemberTargetGid];
+  if(!g) return;
+  if(peer.uid===me.uid||g.members.includes(peer.uid)){
+    showToast('Already in this group'); return;
+  }
+  g.members.push(peer.uid);
+  g.memberNames[peer.uid]=peer.name;
+  saveData();
+  mqttPublish(groupTopic(addMemberTargetGid),{
+    type:'member_add', newUID:peer.uid, newName:peer.name, byUID:me.uid, ts:Date.now()
+  });
+  mqttPublish(MQ+'dm/'+safeUID(peer.uid),{
+    type:'msg', from:'system', senderName:'NanoChats',
+    text:`You've been added to group "${g.name}"`,
+    time:nowTime(), ts:Date.now()
+  });
+  closeModal('modalAddMember');
+  if(activeChat===addMemberTargetGid) refreshHeader();
+  storeAndShow('group',addMemberTargetGid,{
+    type:'sys', text:peer.name+' joined the group 👋', ts:Date.now()
+  });
+  showToast('✅ '+peer.name+' added!');
+}
+
+// ══════════════════════════════════════════
+//  MOBILE
+// ══════════════════════════════════════════
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('open'); }
+function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); }
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+window.onload = () => {
+  loadData();
+  if (me) startApp();
+};
+
+// Ping presence every 30s
+setInterval(()=>{
+  if(mqttReady && me) {
+    mqttPublish(WORLD,{ type:'presence', uid:me.uid, name:me.name, ts:Date.now() });
+  }
+}, 30000);
+
+// Keyboard shortcuts: Enter in auth inputs
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('regName')?.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('regPass').focus(); });
+  document.getElementById('regPass')?.addEventListener('keydown', e=>{ if(e.key==='Enter') doRegister(); });
+  document.getElementById('loginName')?.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('loginPass').focus(); });
+  document.getElementById('loginPass')?.addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+  document.getElementById('friendNameInput')?.addEventListener('keydown', e=>{ if(e.key==='Enter') sendFriendRequest(); });
+  document.getElementById('dmNameInput')?.addEventListener('keydown', e=>{ if(e.key==='Enter') startDM(); });
+  document.getElementById('groupNameInput')?.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('groupMemberInput').focus(); });
+  document.getElementById('addMemberInput')?.addEventListener('keydown', e=>{ if(e.key==='Enter') addMemberToGroup(); });
+});
+</script>
+</body>
+</html>
